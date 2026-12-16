@@ -4,20 +4,14 @@ import com.google.common.base.Preconditions;
 import com.smartling.marketo.sdk.rest.transport.CacheableTokenProvider;
 import com.smartling.marketo.sdk.rest.transport.BasicTokenProvider;
 import com.smartling.marketo.sdk.rest.transport.JaxRsHttpCommandExecutor;
-import com.smartling.marketo.sdk.rest.transport.ObjectMapperProvider;
 import com.smartling.marketo.sdk.rest.transport.TokenProvider;
+import com.smartling.marketo.sdk.rest.transport.TransportClients;
 import com.smartling.marketo.sdk.rest.transport.logging.JsonClientLoggingFilter;
-import org.glassfish.jersey.client.ClientProperties;
-import org.glassfish.jersey.jackson.JacksonFeature;
-import org.glassfish.jersey.logging.LoggingFeature;
-import org.glassfish.jersey.media.multipart.MultiPartFeature;
+import com.smartling.connectors.outboundhttp.GuardedDnsResolver;
+import org.apache.http.conn.DnsResolver;
 
 import jakarta.ws.rs.client.Client;
-import jakarta.ws.rs.client.ClientBuilder;
-import java.util.logging.Logger;
 
-import static java.util.logging.Level.INFO;
-import static org.glassfish.jersey.logging.LoggingFeature.Verbosity.PAYLOAD_ANY;
 
 public class MarketoRestClientManagerFactory {
     private static final TokenProvider TOKEN_PROVIDER = new CacheableTokenProvider(new BasicTokenProvider());
@@ -44,6 +38,7 @@ public class MarketoRestClientManagerFactory {
         private int socketReadTimeout;
         private RetryPolicy retryPolicy = RetryPolicy.NONE;
         private JsonClientLoggingFilter loggingFilter;
+        private DnsResolver dnsResolver = new GuardedDnsResolver();
 
         public Builder withLoggingFilter(JsonClientLoggingFilter loggingFilter) {
             this.loggingFilter = loggingFilter;
@@ -65,26 +60,20 @@ public class MarketoRestClientManagerFactory {
             return this;
         }
 
+        /**
+         * Replaces the resolver that decides which addresses the client may connect to. The default refuses hosts that
+         * resolve to loopback, private, link-local, CGNAT and other non-public addresses, and the connection goes to
+         * the addresses the resolver returned, with no second lookup. Meant for tests that call a server on localhost;
+         * production code keeps the default.
+         */
+        public Builder withDnsResolver(DnsResolver dnsResolver) {
+            this.dnsResolver = Preconditions.checkNotNull(dnsResolver, "DNS resolver can not be null");
+            return this;
+        }
+
         public MarketoRestClientManagerFactory build() {
-            return new MarketoRestClientManagerFactory(buildClient(loggingFilter, connectionTimeout, socketReadTimeout), retryPolicy);
+            return new MarketoRestClientManagerFactory(TransportClients.create(loggingFilter, connectionTimeout, socketReadTimeout, dnsResolver), retryPolicy);
         }
 
-        private static Client buildClient(JsonClientLoggingFilter loggingFilter, int connectionTimeout, int socketReadTimeout) {
-            Client client = ClientBuilder.newClient()
-                    .register(JacksonFeature.class)
-                    .register(ObjectMapperProvider.class)
-                    .register(MultiPartFeature.class);
-
-            if (loggingFilter == null) {
-                client = client.register(new LoggingFeature(Logger.getLogger("PayloadLogger"), INFO, PAYLOAD_ANY, null));
-            } else {
-                client = client.register(loggingFilter);
-            }
-
-            client.property(ClientProperties.CONNECT_TIMEOUT, connectionTimeout);
-            client.property(ClientProperties.READ_TIMEOUT, socketReadTimeout);
-
-            return client;
-        }
     }
 }

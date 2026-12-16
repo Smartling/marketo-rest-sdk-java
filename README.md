@@ -39,6 +39,29 @@ where
     MarketoClient client = MarketoRestClient.create("https://xxx-xxx-xxx.mktorest.com/identity", "https://xxx-xxx-xxx.mktorest.com/rest")
             .withCredentials("XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX", "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX");
 
+### Connections to internal addresses
+
+Every call, the token call included, goes through one Apache HttpClient with a guarded DNS resolver
+(`outbound-http-guard`). A host that resolves to a loopback, private, link-local, CGNAT or other non-public address is
+refused with `com.smartling.connectors.outboundhttp.InvalidHostException` before any request is sent; the host is
+resolved once per connection and the connection goes to the addresses that were checked. Redirects are not followed.
+
+A test that calls a server on localhost gives the builder an unguarded resolver:
+
+    new MarketoRestClientManagerFactory.Builder().withDnsResolver(SystemDefaultDnsResolver.INSTANCE).build()
+
+### Checking the URLs a user enters
+
+`MarketoUrls.requireValidIdentityUrl` and `MarketoUrls.requireValidRestUrl` accept only
+`https://<id>.mktorest.com/identity` and `https://<id>.mktorest.com/rest` (no user info, port, query or fragment) and
+return the canonical form; anything else throws `InvalidHostException` with the fixed message `Invalid Marketo URL`.
+They are meant to be called where a URL is saved or a connection is tested, once. `create` does not call them.
+
+### Token cache
+
+Tokens are cached per identity URL, client id and a hash of the client secret, so two tenants that use the same client
+id do not share a token.
+
 ### Listing all emails
 
 Requesting 20 emails, string from the first one (i.e. with no offset):

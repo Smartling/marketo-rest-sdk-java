@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import com.smartling.marketo.sdk.AuthenticationErrorException;
 import com.smartling.marketo.sdk.MarketoApiException;
 
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -21,11 +22,16 @@ public class BasicTokenProvider implements TokenProvider {
         String clientId = client.getClientId();
         String clientSecret = client.getClientSecret();
 
-        Response response = wsClient.target(client.getIdentityUrl()).path("/oauth/token")
-                .queryParam("grant_type", "client_credentials")
-                .queryParam("client_id", clientId)
-                .queryParam("client_secret", clientSecret)
-                .request(MediaType.APPLICATION_JSON_TYPE).get();
+        Response response;
+        try {
+            response = wsClient.target(client.getIdentityUrl()).path("/oauth/token")
+                    .queryParam("grant_type", "client_credentials")
+                    .queryParam("client_id", clientId)
+                    .queryParam("client_secret", clientSecret)
+                    .request(MediaType.APPLICATION_JSON_TYPE).get();
+        } catch (ProcessingException e) {
+            throw EgressRefusals.unwrap(e);
+        }
 
         AuthenticationResponse authenticationResponse = response.readEntity(AuthenticationResponse.class);
         if (response.getStatus() == 200) {
