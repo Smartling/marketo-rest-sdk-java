@@ -71,7 +71,7 @@ public interface MarketoEmailV2Client
      * An answer with error {@code 60019} is thrown as
      * {@link com.smartling.marketo.sdk.rest.ContentRejectedException}; it also happens when a published
      * (non-draft) email is updated directly, so update the draft. A missing id is reported as in
-     * {@link #cloneEmail(String, String)}.
+     * {@link #cloneEmail(String, String, int)}.
      *
      * @throws IllegalArgumentException if the id is not all digits
      * @throws NullPointerException     if the update is null
@@ -87,7 +87,7 @@ public interface MarketoEmailV2Client
      * with {@link #loadEmailById(String)} and looking at {@link EmailV2#getAssociatedStates()}: the entry
      * with state {@code draft} has the draft's id as its {@code contentId}.
      * <p>
-     * A missing id and an answer without an email are reported as in {@link #cloneEmail(String, String)}.
+     * A missing id and an answer without an email are reported as in {@link #cloneEmail(String, String, int)}.
      *
      * @throws IllegalArgumentException if the id is not all digits
      */
@@ -96,7 +96,7 @@ public interface MarketoEmailV2Client
     /**
      * Approves the draft {@code id}. An approved email becomes {@code published}.
      * <p>
-     * A missing id is reported as in {@link #cloneEmail(String, String)}.
+     * A missing id is reported as in {@link #cloneEmail(String, String, int)}.
      *
      * @throws IllegalArgumentException if the id is not all digits
      */
