@@ -44,6 +44,7 @@ public class MarketoFragmentV2RestClientTest
     private static final String INVALID_PARAMETER_MESSAGE = "bad parameter";
     private static final String NOT_FOUND_MESSAGE = "Fragment[id = " + FRAGMENT_ID + "] not found";
     private static final String COPY_NAME = "test-fragment-copy";
+    private static final int FOLDER_ID = 2622;
     private static final String COPY_ID = "copy123";
     private static final String DRAFT_ID = "draft123";
     private static final String CONTENT_REJECTED_ERROR_CODE = "60019";
@@ -230,13 +231,13 @@ public class MarketoFragmentV2RestClientTest
         given(executor.execute(any(CloneFragment.class))).willReturn(Arrays.asList(firstFragment, fragmentWithId("second-fragment")));
 
         // Clone the fragment under a new name
-        FragmentV2 clonedFragment = testedInstance.cloneFragment(FRAGMENT_ID, COPY_NAME);
+        FragmentV2 clonedFragment = testedInstance.cloneFragment(FRAGMENT_ID, COPY_NAME, FOLDER_ID);
 
         ArgumentCaptor<CloneFragment> commandCaptor = ArgumentCaptor.forClass(CloneFragment.class);
         verify(executor).execute(commandCaptor.capture());
         assertThat(clonedFragment).isSameAs(firstFragment);
         assertThat(commandCaptor.getValue().getPath()).isEqualTo(FRAGMENT_PATH_PREFIX + "clone");
-        assertThat(commandCaptor.getValue().getBody()).isEqualTo(new CloneFragment(FRAGMENT_ID, COPY_NAME).getBody());
+        assertThat(commandCaptor.getValue().getBody()).isEqualTo(new CloneFragment(FRAGMENT_ID, COPY_NAME, FOLDER_ID).getBody());
     }
 
     @Test
@@ -302,7 +303,7 @@ public class MarketoFragmentV2RestClientTest
     @Test
     public void shouldRejectNullNameOnClone()
     {
-        assertThatThrownBy(() -> testedInstance.cloneFragment(FRAGMENT_ID, null))
+        assertThatThrownBy(() -> testedInstance.cloneFragment(FRAGMENT_ID, null, FOLDER_ID))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("name must not be null");
 
@@ -322,7 +323,7 @@ public class MarketoFragmentV2RestClientTest
     @Test
     public void shouldCheckIdBeforeNameAndUpdate()
     {
-        assertThatThrownBy(() -> testedInstance.cloneFragment(null, null)).isExactlyInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> testedInstance.cloneFragment(null, null, FOLDER_ID)).isExactlyInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> testedInstance.updateFragment(null, null)).isExactlyInstanceOf(IllegalArgumentException.class);
 
         verifyNoInteractions(executor);
@@ -336,7 +337,7 @@ public class MarketoFragmentV2RestClientTest
             given(executor.execute(any(CloneFragment.class))).willReturn(noFragmentResult);
 
             // Clone the fragment under a new name
-            Throwable thrown = catchThrowable(() -> testedInstance.cloneFragment(FRAGMENT_ID, COPY_NAME));
+            Throwable thrown = catchThrowable(() -> testedInstance.cloneFragment(FRAGMENT_ID, COPY_NAME, FOLDER_ID));
 
             assertThat(thrown).isExactlyInstanceOf(ObjectNotFoundException.class).hasMessage(CLONE_NO_FRAGMENT_MESSAGE);
         }
@@ -422,7 +423,7 @@ public class MarketoFragmentV2RestClientTest
     private List<Call> writeCalls(String id)
     {
         return Arrays.asList(
-                () -> testedInstance.cloneFragment(id, COPY_NAME),
+                () -> testedInstance.cloneFragment(id, COPY_NAME, FOLDER_ID),
                 () -> testedInstance.updateFragment(id, FragmentV2Update.builder().htmlBody("<p>test-html</p>").build()),
                 () -> testedInstance.createDraft(id),
                 () -> testedInstance.approveFragment(id));

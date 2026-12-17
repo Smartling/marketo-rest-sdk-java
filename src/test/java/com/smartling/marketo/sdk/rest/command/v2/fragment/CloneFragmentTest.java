@@ -12,14 +12,18 @@ public class CloneFragmentTest
 {
     private static final String FRAGMENT_ID = "abc123";
     private static final String NEW_NAME = "test-fragment-copy";
+    private static final int FOLDER_ID = 2622;
 
     @Test
-    public void shouldTargetCloneEndpointWithAssetIdAndNewName()
+    public void shouldTargetCloneEndpointWithAssetIdNewNameAndFolder()
     {
-        CloneFragment command = new CloneFragment(FRAGMENT_ID, NEW_NAME);
+        CloneFragment command = new CloneFragment(FRAGMENT_ID, NEW_NAME, FOLDER_ID);
 
         Map<String, Object> newAsset = new LinkedHashMap<>();
         newAsset.put("name", NEW_NAME);
+        Map<String, Object> appData = new LinkedHashMap<>();
+        appData.put("folderId", FOLDER_ID);
+        newAsset.put("appData", appData);
         Map<String, Object> expectedBody = new LinkedHashMap<>();
         expectedBody.put("assetId", FRAGMENT_ID);
         expectedBody.put("newAsset", newAsset);

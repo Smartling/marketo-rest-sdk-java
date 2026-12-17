@@ -48,8 +48,8 @@ public interface MarketoEmailV2Client
     EmailV2 loadEmailById(String id) throws MarketoApiException;
 
     /**
-     * Clones the email {@code id} into a copy called {@code name} and returns the copy. The copy lands in the
-     * source's workspace and folder.
+     * Clones the email {@code id} into a copy called {@code name} in the folder {@code folderId} and returns the
+     * copy. The destination is sent in {@code newAsset.appData}; without it Marketo answers {@code 603}.
      * <p>
      * A missing id is reported like in {@link #loadEmailById(String)} ({@code 603} becomes
      * {@link com.smartling.marketo.sdk.rest.ObjectNotFoundException} with Marketo's code and message). The
@@ -60,7 +60,7 @@ public interface MarketoEmailV2Client
      * @throws IllegalArgumentException if the id is not all digits
      * @throws NullPointerException     if the name is null
      */
-    EmailV2 cloneEmail(String id, String name) throws MarketoApiException;
+    EmailV2 cloneEmail(String id, String name, int folderId) throws MarketoApiException;
 
     /**
      * Updates the parts of the email {@code id} that are set in {@code update}.

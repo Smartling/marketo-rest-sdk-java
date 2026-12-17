@@ -67,6 +67,7 @@ public class MarketoEmailV2EndToEndTest
     private static final String CONTENT_TYPE_HEADER = "Content-Type";
     private static final String JSON_CONTENT_TYPE = "application/json;charset=UTF-8";
     private static final String COPY_NAME = "Test Email Copy";
+    private static final int FOLDER_ID = 2622;
     private static final String SUBJECT = "Test Subject";
     private static final String FROM_NAME = "John Doe";
     private static final String TEXT_BODY = "Hello";
@@ -218,7 +219,7 @@ public class MarketoEmailV2EndToEndTest
         wireMockRule.stubFor(post(urlPathEqualTo(CLONE_PATH)).willReturn(jsonResponse(fixture(CLONE_FIXTURE))));
 
         // Clone the email
-        EmailV2 copy = client.cloneEmail(EMAIL_ID, COPY_NAME);
+        EmailV2 copy = client.cloneEmail(EMAIL_ID, COPY_NAME, FOLDER_ID);
 
         wireMockRule.verify(1, postRequestedFor(urlPathEqualTo(CLONE_PATH))
                 .withHeader(CONTENT_TYPE_HEADER, equalTo(JSON_CONTENT_TYPE))
@@ -401,7 +402,7 @@ public class MarketoEmailV2EndToEndTest
     {
         return ImmutableMap.of(
                 "assetId", EMAIL_ID,
-                "newAsset", ImmutableMap.of("name", COPY_NAME));
+                "newAsset", ImmutableMap.of("name", COPY_NAME, "appData", ImmutableMap.of("folderId", FOLDER_ID)));
     }
 
     private static Map<String, Object> updateBody()

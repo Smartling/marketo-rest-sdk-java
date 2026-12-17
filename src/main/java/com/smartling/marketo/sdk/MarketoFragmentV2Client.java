@@ -47,7 +47,8 @@ public interface MarketoFragmentV2Client
     FragmentV2 loadFragmentById(String id) throws MarketoApiException;
 
     /**
-     * Clones a fragment under a new name and returns the copy. The copy is a draft in the source's folder.
+     * Clones a fragment under a new name into the folder {@code folderId} and returns the copy. The copy is a
+     * draft. The destination is sent in {@code newAsset.appData}; without it Marketo answers {@code 603}.
      * <p>
      * Error {@code 603} is reported as {@link com.smartling.marketo.sdk.rest.ObjectNotFoundException} with
      * Marketo's error code and message. A {@code 603} can also be a permission refusal, so a caller must not
@@ -58,7 +59,7 @@ public interface MarketoFragmentV2Client
      * @throws IllegalArgumentException if the id is null, blank or not alphanumeric
      * @throws NullPointerException if the name is null
      */
-    FragmentV2 cloneFragment(String id, String name) throws MarketoApiException;
+    FragmentV2 cloneFragment(String id, String name, int folderId) throws MarketoApiException;
 
     /**
      * Updates the parts of a draft fragment that are set in the update.
