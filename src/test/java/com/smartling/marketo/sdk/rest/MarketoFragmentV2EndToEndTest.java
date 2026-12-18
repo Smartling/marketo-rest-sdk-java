@@ -87,6 +87,7 @@ public class MarketoFragmentV2EndToEndTest
     private static final String UPDATE_PATH = "/rest/asset/v2/fragment/" + FRAGMENT_ID + "/update";
     private static final String TRANSITION_PATH = "/rest/asset/v2/fragment/state/transition";
     private static final String COPY_NAME = "test-fragment-copy";
+    private static final int CLONE_FOLDER_ID = 2622;
     private static final String SPECIAL_HTML = "<p class=\"a\">it's & <b>é</b> 日本</p>";
     private static final String TEXT_BODY = "test-text";
     private static final String ERROR_CODE_CONTENT_REJECTED = "60019";
@@ -308,10 +309,10 @@ public class MarketoFragmentV2EndToEndTest
         stubPostResponse(CLONE_PATH, fixture(CLONE_FIXTURE));
 
         // Clone the fragment
-        FragmentV2 copy = client.cloneFragment(FRAGMENT_ID, COPY_NAME);
+        FragmentV2 copy = client.cloneFragment(FRAGMENT_ID, COPY_NAME, CLONE_FOLDER_ID);
 
         // The request is the clone body as JSON and the copy is the parsed fixture
-        verifyJsonPost(CLONE_PATH, ImmutableMap.of("assetId", FRAGMENT_ID, "newAsset", ImmutableMap.of(NAME_PARAMETER, COPY_NAME)));
+        verifyJsonPost(CLONE_PATH, ImmutableMap.of("assetId", FRAGMENT_ID, "newAsset", ImmutableMap.of(NAME_PARAMETER, COPY_NAME, "appData", ImmutableMap.of("folderId", CLONE_FOLDER_ID))));
         assertThat(copy).usingRecursiveComparison().isEqualTo(expectedFirstFixtureFragment(CLONE_FIXTURE));
     }
 
@@ -455,7 +456,7 @@ public class MarketoFragmentV2EndToEndTest
         stubPostResponse(TRANSITION_PATH, errorBody(ERROR_CODE_NOT_FOUND));
 
         // Run the four write calls
-        Throwable cloneFailure = catchThrowable(() -> client.cloneFragment(FRAGMENT_ID, COPY_NAME));
+        Throwable cloneFailure = catchThrowable(() -> client.cloneFragment(FRAGMENT_ID, COPY_NAME, CLONE_FOLDER_ID));
         Throwable updateFailure = catchThrowable(() -> client.updateFragment(FRAGMENT_ID, FragmentV2Update.builder().htmlBody(SPECIAL_HTML).build()));
         Throwable createDraftFailure = catchThrowable(() -> client.createDraft(FRAGMENT_ID));
         Throwable approveFailure = catchThrowable(() -> client.approveFragment(FRAGMENT_ID));

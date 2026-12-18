@@ -52,13 +52,13 @@ public class MarketoEmailV2RestClient implements MarketoEmailV2Client
     }
 
     @Override
-    public EmailV2 cloneEmail(String id, String name) throws MarketoApiException
+    public EmailV2 cloneEmail(String id, String name, int folderId) throws MarketoApiException
     {
         requireNumericId(id);
         Objects.requireNonNull(name, "name must not be null");
 
         // Clone the email and take the copy from the answer
-        List<EmailV2> emails = executeReportingMissingEmail(new CloneEmail(id, name));
+        List<EmailV2> emails = executeReportingMissingEmail(new CloneEmail(id, name, folderId));
 
         return firstEmailWithId(emails, String.format("Clone of email[id = %s] returned no email", id));
     }

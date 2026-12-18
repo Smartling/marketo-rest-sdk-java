@@ -62,13 +62,13 @@ public class MarketoFragmentV2RestClient implements MarketoFragmentV2Client
     }
 
     @Override
-    public FragmentV2 cloneFragment(String id, String name) throws MarketoApiException
+    public FragmentV2 cloneFragment(String id, String name, int folderId) throws MarketoApiException
     {
         requireAlphanumericId(id);
         Objects.requireNonNull(name, "name must not be null");
 
         // Clone the fragment and take the copy from the answer
-        List<FragmentV2> fragments = executeReportingMissingFragment(new CloneFragment(id, name));
+        List<FragmentV2> fragments = executeReportingMissingFragment(new CloneFragment(id, name, folderId));
 
         return firstFragmentWithId(fragments, String.format("Clone of fragment[id = %s] returned no fragment", id));
     }
