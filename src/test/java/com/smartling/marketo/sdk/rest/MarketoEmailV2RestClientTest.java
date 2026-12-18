@@ -41,6 +41,7 @@ public class MarketoEmailV2RestClientTest
     private static final String CONTENT_REJECTED_ERROR_CODE = "60019";
     private static final String DRAFT_EXISTS_ERROR_CODE = "60000";
     private static final String COPY_NAME = "test-copy";
+    private static final int FOLDER_ID = 2622;
     private static final String COPY_ID = "100";
     private static final String DRAFT_ID = "101";
     private static final String CLONE_NO_EMAIL_MESSAGE = "Clone of email[id = 42] returned no email";
@@ -173,13 +174,13 @@ public class MarketoEmailV2RestClientTest
         given(executor.execute(any(CloneEmail.class))).willReturn(Arrays.asList(first, emailWithId("43")));
 
         // Clone the email under a new name
-        EmailV2 result = testedInstance.cloneEmail(EMAIL_ID, COPY_NAME);
+        EmailV2 result = testedInstance.cloneEmail(EMAIL_ID, COPY_NAME, FOLDER_ID);
 
         ArgumentCaptor<CloneEmail> captor = ArgumentCaptor.forClass(CloneEmail.class);
         verify(executor).execute(captor.capture());
         assertThat(result).isSameAs(first);
         assertThat(captor.getValue().getPath()).isEqualTo("/asset/v2/email/clone");
-        assertThat(captor.getValue().getBody()).isEqualTo(new CloneEmail(EMAIL_ID, COPY_NAME).getBody());
+        assertThat(captor.getValue().getBody()).isEqualTo(new CloneEmail(EMAIL_ID, COPY_NAME, FOLDER_ID).getBody());
     }
 
     @Test
@@ -243,7 +244,7 @@ public class MarketoEmailV2RestClientTest
     @Test
     public void shouldRejectNullNameOnClone()
     {
-        assertThatThrownBy(() -> testedInstance.cloneEmail(EMAIL_ID, null))
+        assertThatThrownBy(() -> testedInstance.cloneEmail(EMAIL_ID, null, FOLDER_ID))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("name must not be null");
 
@@ -263,7 +264,7 @@ public class MarketoEmailV2RestClientTest
     @Test
     public void shouldCheckIdBeforeNameAndUpdate()
     {
-        assertThatThrownBy(() -> testedInstance.cloneEmail(null, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> testedInstance.cloneEmail(null, null, FOLDER_ID)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> testedInstance.updateEmail(null, null)).isInstanceOf(IllegalArgumentException.class);
 
         verifyNoInteractions(executor);
@@ -276,7 +277,7 @@ public class MarketoEmailV2RestClientTest
         {
             given(executor.execute(any(CloneEmail.class))).willReturn(result);
 
-            Throwable thrown = catchThrowable(() -> testedInstance.cloneEmail(EMAIL_ID, COPY_NAME));
+            Throwable thrown = catchThrowable(() -> testedInstance.cloneEmail(EMAIL_ID, COPY_NAME, FOLDER_ID));
 
             assertThat(thrown).isExactlyInstanceOf(ObjectNotFoundException.class).hasMessage(CLONE_NO_EMAIL_MESSAGE);
             assertThat(((ObjectNotFoundException) thrown).getErrorCode()).isNull();
@@ -338,7 +339,7 @@ public class MarketoEmailV2RestClientTest
     private List<Call> writeCalls(String id)
     {
         return Arrays.asList(
-                () -> testedInstance.cloneEmail(id, COPY_NAME),
+                () -> testedInstance.cloneEmail(id, COPY_NAME, FOLDER_ID),
                 () -> testedInstance.updateEmail(id, EmailV2Update.builder().subject("test-subject").build()),
                 () -> testedInstance.createDraft(id),
                 () -> testedInstance.approveEmail(id));

@@ -9,9 +9,9 @@ import java.util.Map;
 
 public class CloneEmail extends BaseEmailPostCommand<List<EmailV2>>
 {
-    public CloneEmail(String id, String name)
+    public CloneEmail(String id, String name, int folderId)
     {
-        super(new TypeToken<List<EmailV2>>() {}.getType(), body(id, name));
+        super(new TypeToken<List<EmailV2>>() {}.getType(), body(id, name, folderId));
     }
 
     @Override
@@ -20,11 +20,15 @@ public class CloneEmail extends BaseEmailPostCommand<List<EmailV2>>
         return "/asset/v2/email/clone";
     }
 
-    private static Map<String, Object> body(String id, String name)
+    private static Map<String, Object> body(String id, String name, int folderId)
     {
-        // The copy gets only the new name
+        // Marketo answers 603 for a clone without a destination in newAsset.appData
+        Map<String, Object> appData = new LinkedHashMap<>();
+        appData.put("folderId", folderId);
+
         Map<String, Object> newAsset = new LinkedHashMap<>();
         newAsset.put("name", name);
+        newAsset.put("appData", appData);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("assetId", id);

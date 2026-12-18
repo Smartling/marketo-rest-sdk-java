@@ -12,14 +12,18 @@ public class CloneEmailTest
 {
     private static final String EMAIL_ID = "1001";
     private static final String NEW_NAME = "Test Email Copy";
+    private static final int FOLDER_ID = 2622;
 
     @Test
-    public void shouldTargetCloneEndpointWithAssetIdAndNewName()
+    public void shouldTargetCloneEndpointWithAssetIdNewNameAndFolder()
     {
-        CloneEmail command = new CloneEmail(EMAIL_ID, NEW_NAME);
+        CloneEmail command = new CloneEmail(EMAIL_ID, NEW_NAME, FOLDER_ID);
 
         Map<String, Object> newAsset = new LinkedHashMap<>();
         newAsset.put("name", NEW_NAME);
+        Map<String, Object> appData = new LinkedHashMap<>();
+        appData.put("folderId", FOLDER_ID);
+        newAsset.put("appData", appData);
         Map<String, Object> expectedBody = new LinkedHashMap<>();
         expectedBody.put("assetId", EMAIL_ID);
         expectedBody.put("newAsset", newAsset);
