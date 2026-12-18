@@ -33,16 +33,36 @@ public class BasicTokenProvider implements TokenProvider {
             throw EgressRefusals.unwrap(e);
         }
 
-        AuthenticationResponse authenticationResponse = response.readEntity(AuthenticationResponse.class);
-        if (response.getStatus() == 200) {
+        int status = response.getStatus();
+        if (status >= 300 && status < 400) {
+            response.close();
+            throw new MarketoApiException(String.valueOf(status), "Redirect from the identity host is not followed");
+        }
+
+        AuthenticationResponse authenticationResponse = readBody(response, status);
+        if (status == 200) {
             return extractToken(authenticationResponse);
-        } else if (response.getStatus() == 401) {
-            throw new AuthenticationErrorException(String.valueOf(response.getStatus()),
+        } else if (status == 401) {
+            throw new AuthenticationErrorException(String.valueOf(status),
                     String.format("%s: %s", authenticationResponse.getError(), authenticationResponse.getErrorDescription()));
         } else {
-            throw new MarketoApiException(String.valueOf(response.getStatus()),
+            throw new MarketoApiException(String.valueOf(status),
                     String.format("%s: %s", authenticationResponse.getError(), authenticationResponse.getErrorDescription()));
         }
+    }
+
+    /** A gateway page, an empty body or anything that is not the token JSON is an API failure, not a crash. */
+    private static AuthenticationResponse readBody(Response response, int status) throws MarketoApiException {
+        AuthenticationResponse body;
+        try {
+            body = response.readEntity(AuthenticationResponse.class);
+        } catch (ProcessingException e) {
+            throw new MarketoApiException(String.valueOf(status), "Unreadable response from the identity host");
+        }
+        if (body == null) {
+            throw new MarketoApiException(String.valueOf(status), "Empty response from the identity host");
+        }
+        return body;
     }
 
     private Token extractToken(AuthenticationResponse response) {

@@ -13,7 +13,11 @@ import org.apache.http.conn.DnsResolver;
 import jakarta.ws.rs.client.Client;
 
 
-public class MarketoRestClientManagerFactory {
+/**
+ * Holds the HTTP client and its connection pool, so build one factory, share it, and close it when the application
+ * stops. A factory built per call opens a new pool every time and keeps no connection for the next call.
+ */
+public class MarketoRestClientManagerFactory implements AutoCloseable {
     private static final TokenProvider TOKEN_PROVIDER = new CacheableTokenProvider(new BasicTokenProvider());
 
     private final Client client;
@@ -31,6 +35,12 @@ public class MarketoRestClientManagerFactory {
         Preconditions.checkNotNull(clientSecret, "Client secret is empty");
         JaxRsHttpCommandExecutor executor = new JaxRsHttpCommandExecutor(identityUrl, restUrl, clientId, clientSecret, TOKEN_PROVIDER, client);
         return new MarketoRestClientManager(new RetryingHttpCommandExecutor(executor, retryPolicy));
+    }
+
+    /** Closes the HTTP client and its pooled connections. Managers created by this factory stop working. */
+    @Override
+    public void close() {
+        client.close();
     }
 
     public static final class Builder {

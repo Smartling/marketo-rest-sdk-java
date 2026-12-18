@@ -50,6 +50,25 @@ A test that calls a server on localhost gives the builder an unguarded resolver:
 
     new MarketoRestClientManagerFactory.Builder().withDnsResolver(SystemDefaultDnsResolver.INSTANCE).build()
 
+### Sharing the factory
+
+A `MarketoRestClientManagerFactory` owns one HTTP client and its connection pool (up to 20 connections per Marketo
+host, 200 in all). Build it once, keep it for the life of the application and close it when the application stops;
+`create` is cheap and can be called per request. A factory built per call opens a new pool every time and reuses no
+connection. A call that finds every connection of its host busy waits for the connection timeout (30 seconds if none is
+set) and then fails.
+
+### Behaviour changes for consumers
+
+* Redirects are not followed. A 3xx on a command surfaces as `jakarta.ws.rs.RedirectionException`; on the token call it
+  is a `MarketoApiException` whose code is the status.
+* The token call turns a reply it cannot read (a gateway page, an empty body) into a `MarketoApiException` with the
+  status as its code, and only a 401 with the Marketo error JSON into an `AuthenticationErrorException`.
+* The `http(s).proxyHost` system properties are ignored. A proxy resolves the host itself, which would bypass the
+  address check. A service that must reach Marketo through a proxy cannot use this client.
+* A host that resolves to a non-public address is refused with `InvalidHostException`, and a connection is retired
+  after five minutes so that the host is resolved and checked again.
+
 ### Checking the URLs a user enters
 
 `MarketoUrls.requireValidIdentityUrl` and `MarketoUrls.requireValidRestUrl` accept only

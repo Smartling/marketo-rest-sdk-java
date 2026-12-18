@@ -3,6 +3,7 @@ package com.smartling.marketo.sdk.rest.transport;
 import com.github.tomakehurst.wiremock.junit.WireMockRule;
 import com.smartling.connectors.outboundhttp.GuardedDnsResolver;
 import com.smartling.connectors.outboundhttp.InvalidHostException;
+import com.smartling.marketo.sdk.MarketoApiException;
 import com.smartling.marketo.sdk.rest.Command;
 import org.apache.http.conn.DnsResolver;
 import org.apache.http.impl.conn.SystemDefaultDnsResolver;
@@ -11,6 +12,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
+import jakarta.ws.rs.RedirectionException;
 import jakarta.ws.rs.client.Client;
 import java.lang.reflect.Type;
 import java.net.InetAddress;
@@ -155,7 +157,7 @@ public class EgressGuardTest {
         JaxRsHttpCommandExecutor executor = executor(client(SystemDefaultDnsResolver.INSTANCE), restUrl("localhost"));
 
         for (String method : METHODS) {
-            assertThatThrownBy(() -> executor.execute(command(method))).as(method).isInstanceOf(Exception.class);
+            assertThatThrownBy(() -> executor.execute(command(method))).as(method).isInstanceOf(RedirectionException.class);
         }
 
         assertThat(server.getAllServeEvents()).extracting(e -> e.getRequest().getMethod() + " " + e.getRequest().getUrl()).hasSize(METHODS.length);
@@ -168,7 +170,7 @@ public class EgressGuardTest {
                 .withHeader("Location", "http://127.0.0.1:" + elsewhere.port() + "/identity/oauth/token")));
         ClientConnectionData data = new ClientConnectionData(client(SystemDefaultDnsResolver.INSTANCE), "http://localhost:" + server.port() + "/identity", "id", "secret");
 
-        assertThatThrownBy(() -> new BasicTokenProvider().authenticate(data)).isInstanceOf(Exception.class);
+        assertThatThrownBy(() -> new BasicTokenProvider().authenticate(data)).isInstanceOf(MarketoApiException.class);
 
         assertThat(server.getAllServeEvents()).hasSize(1);
         assertThat(elsewhere.getAllServeEvents()).isEmpty();

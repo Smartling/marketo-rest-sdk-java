@@ -46,6 +46,20 @@ public class MarketoRestClientManagerEgressTest {
         assertThat(manager.getMarketoEmailTemplateClient().getEmailTemplateById(1).getId()).isEqualTo(1);
     }
 
+    @Test
+    public void aClosedFactoryReleasesItsClientAndItsManagersSendNothingMore() {
+        server.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200)));
+        MarketoRestClientManagerFactory factory = new MarketoRestClientManagerFactory.Builder()
+                .withDnsResolver(SystemDefaultDnsResolver.INSTANCE).build();
+        MarketoRestClientManager manager = factory.create(url("/identity"), url("/rest"), "egress-closed", "secret");
+
+        factory.close();
+
+        assertThatThrownBy(() -> manager.getMarketoEmailTemplateClient().getEmailTemplateById(1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(server.getAllServeEvents()).isEmpty();
+    }
+
     private String url(String path) {
         return "http://localhost:" + server.port() + path;
     }

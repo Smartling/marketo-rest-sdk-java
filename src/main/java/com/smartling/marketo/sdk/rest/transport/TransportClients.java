@@ -1,6 +1,7 @@
 package com.smartling.marketo.sdk.rest.transport;
 
 import com.smartling.marketo.sdk.rest.transport.logging.JsonClientLoggingFilter;
+import org.apache.http.client.config.RequestConfig;
 import org.apache.http.config.RegistryBuilder;
 import org.apache.http.conn.DnsResolver;
 import org.apache.http.conn.socket.ConnectionSocketFactory;
@@ -39,11 +40,17 @@ public final class TransportClients {
     private static final int MAX_CONNECTIONS_PER_ROUTE = 20;
     // A connection is retired after this long, even a busy one, so that the host is resolved and checked again
     private static final long CONNECTION_TIME_TO_LIVE_MINUTES = 5;
+    // How long a call waits for a free connection of its route when the caller set no connection timeout
+    private static final int DEFAULT_CONNECTION_REQUEST_TIMEOUT_MILLIS = 30_000;
 
     private TransportClients() {
     }
 
     public static Client create(JsonClientLoggingFilter loggingFilter, int connectionTimeout, int socketReadTimeout, DnsResolver dnsResolver) {
+        return create(loggingFilter, connectionTimeout, socketReadTimeout, dnsResolver, MAX_CONNECTIONS_PER_ROUTE);
+    }
+
+    static Client create(JsonClientLoggingFilter loggingFilter, int connectionTimeout, int socketReadTimeout, DnsResolver dnsResolver, int maxConnectionsPerRoute) {
         PoolingHttpClientConnectionManager connectionManager = new PoolingHttpClientConnectionManager(
                 RegistryBuilder.<ConnectionSocketFactory>create()
                         .register("http", PlainConnectionSocketFactory.getSocketFactory())
@@ -51,7 +58,7 @@ public final class TransportClients {
                         .build(),
                 null, null, dnsResolver, CONNECTION_TIME_TO_LIVE_MINUTES, TimeUnit.MINUTES);
         connectionManager.setMaxTotal(MAX_CONNECTIONS_TOTAL);
-        connectionManager.setDefaultMaxPerRoute(MAX_CONNECTIONS_PER_ROUTE);
+        connectionManager.setDefaultMaxPerRoute(maxConnectionsPerRoute);
 
         ClientConfig config = new ClientConfig()
                 .connectorProvider(new ApacheConnectorProvider())
@@ -61,6 +68,10 @@ public final class TransportClients {
                 // The SDK has its own retry policy; a silent second attempt would repeat a write
                 .property(ApacheClientProperties.RETRY_HANDLER, new DefaultHttpRequestRetryHandler(0, false))
                 .property(ApacheClientProperties.DISABLE_COOKIES, true)
+                // Without this a call waits for a free connection of its route for as long as it takes
+                .property(ApacheClientProperties.REQUEST_CONFIG, RequestConfig.custom()
+                        .setConnectionRequestTimeout(connectionTimeout > 0 ? connectionTimeout : DEFAULT_CONNECTION_REQUEST_TIMEOUT_MILLIS)
+                        .build())
                 // The Apache connector cannot send a multipart entity whose Content-Type (with its boundary) is set
                 // while the entity is written, which is what streaming does; buffering sets it before the request goes
                 .property(ClientProperties.REQUEST_ENTITY_PROCESSING, RequestEntityProcessing.BUFFERED);

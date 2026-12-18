@@ -1,7 +1,9 @@
 package com.smartling.marketo.sdk.rest.transport;
 
 import com.github.tomakehurst.wiremock.junit.WireMockRule;
+import com.smartling.marketo.sdk.AuthenticationErrorException;
 import com.smartling.marketo.sdk.MarketoApiException;
+import org.apache.http.impl.conn.SystemDefaultDnsResolver;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -9,6 +11,9 @@ import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import jakarta.ws.rs.client.Client;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
@@ -18,6 +23,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 
 import static com.smartling.marketo.sdk.rest.transport.BasicTokenProvider.APPROXIMATE_RESPONSE_TIME;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @RunWith(MockitoJUnitRunner.class)
 public class BasicTokenProviderTest extends BaseTransportTest {
@@ -93,5 +99,54 @@ public class BasicTokenProviderTest extends BaseTransportTest {
                 "{\"access_token\": \"\",\"expires_in\": 1}")));
         Token result = testedInstance.authenticate(getClientConnectionData(CLIENT_ID));
         assertThat(result.isValid()).isFalse();
+    }
+
+    @Test
+    public void aRedirectFromTheIdentityHostIsAnApiFailureAndIsNotFollowed() throws Exception {
+        givenThat(get(path("/identity/oauth/token"))
+                .willReturn(aResponse().withStatus(302).withHeader("Location", "http://localhost:" + PORT + "/elsewhere")));
+
+        givenThat(get(path("/elsewhere")).willReturn(aResponse().withStatus(200)));
+        Client sdkClient = TransportClients.create(null, 2_000, 2_000, SystemDefaultDnsResolver.INSTANCE);
+
+        try {
+            thrown.expect(MarketoApiException.class);
+            thrown.expect(exceptionWithCode("302"));
+
+            testedInstance.authenticate(getClientConnectionData(sdkClient, CLIENT_ID));
+        } finally {
+            sdkClient.close();
+            verify(0, getRequestedFor(urlStartingWith("/elsewhere")));
+        }
+    }
+
+    @Test
+    public void aGatewayPageInPlaceOfTheTokenIsAnApiFailure() throws Exception {
+        givenThat(get(path("/identity/oauth/token"))
+                .willReturn(aResponse().withStatus(502).withHeader("Content-Type", "text/html").withBody("<html>Bad Gateway</html>")));
+
+        thrown.expect(MarketoApiException.class);
+        thrown.expect(exceptionWithCode("502"));
+
+        testedInstance.authenticate(getClientConnectionData(CLIENT_ID));
+    }
+
+    @Test
+    public void anEmptyAnswerIsAnApiFailure() throws Exception {
+        givenThat(get(path("/identity/oauth/token")).willReturn(aResponse().withStatus(500)));
+
+        thrown.expect(MarketoApiException.class);
+        thrown.expect(exceptionWithCode("500"));
+
+        testedInstance.authenticate(getClientConnectionData(CLIENT_ID));
+    }
+
+    @Test
+    public void anUnauthorizedAnswerWithoutTheErrorJsonIsNotTakenForWrongCredentials() throws Exception {
+        givenThat(get(path("/identity/oauth/token")).willReturn(aResponse().withStatus(401)));
+
+        assertThatThrownBy(() -> testedInstance.authenticate(getClientConnectionData(CLIENT_ID)))
+                .isInstanceOf(MarketoApiException.class)
+                .isNotInstanceOf(AuthenticationErrorException.class);
     }
 }
