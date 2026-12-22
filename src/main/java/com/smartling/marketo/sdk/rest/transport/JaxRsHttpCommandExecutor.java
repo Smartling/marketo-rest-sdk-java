@@ -16,6 +16,7 @@ import org.glassfish.jersey.media.multipart.FormDataMultiPart;
 import org.glassfish.jersey.media.multipart.MultiPart;
 import org.glassfish.jersey.media.multipart.file.StreamDataBodyPart;
 
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.Invocation;
@@ -81,6 +82,14 @@ public class JaxRsHttpCommandExecutor implements HttpCommandExecutor {
 
     @Override
     public <T> T execute(final Command<T> command) throws MarketoApiException {
+        try {
+            return executeCommand(command);
+        } catch (ProcessingException e) {
+            throw EgressRefusals.unwrap(e);
+        }
+    }
+
+    private <T> T executeCommand(final Command<T> command) throws MarketoApiException {
         ClientConnectionData clientConnectionData = new ClientConnectionData(client, identityUrl, clientId, clientSecret);
         String token = tokenProvider.authenticate(clientConnectionData).getAccessToken();
 

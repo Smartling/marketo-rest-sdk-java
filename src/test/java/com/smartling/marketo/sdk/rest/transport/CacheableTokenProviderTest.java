@@ -105,4 +105,46 @@ public class CacheableTokenProviderTest extends BaseTransportTest {
 
     }
 
+
+    @Test
+    public void shouldNotShareATokenBetweenTwoSecretsUsedWithTheSameClientId() throws Exception {
+        ClientConnectionData otherTenant = new ClientConnectionData(clientConnectionData.getWsClient(), IDENTITY_URL, CLIENT_ID, "another_secret");
+        when(basicTokenProvider.authenticate(otherTenant)).thenReturn(new Token(now().plusHours(1), "otherToken"));
+
+        Token first = testedInstance.authenticate(clientConnectionData);
+        Token second = testedInstance.authenticate(otherTenant);
+
+        assertThat(first.getAccessToken()).isEqualTo(ACCESS_TOKEN);
+        assertThat(second.getAccessToken()).isEqualTo("otherToken");
+        verify(basicTokenProvider, times(1)).authenticate(clientConnectionData);
+        verify(basicTokenProvider, times(1)).authenticate(otherTenant);
+    }
+
+    @Test
+    public void shouldNotShareATokenBetweenTwoIdentityHostsUsedWithTheSameCredentials() throws Exception {
+        ClientConnectionData otherHost = new ClientConnectionData(clientConnectionData.getWsClient(), "https://other.mktorest.com/identity", CLIENT_ID, CLIENT_SECRET);
+        when(basicTokenProvider.authenticate(otherHost)).thenReturn(new Token(now().plusHours(1), "otherToken"));
+
+        testedInstance.authenticate(clientConnectionData);
+        Token second = testedInstance.authenticate(otherHost);
+
+        assertThat(second.getAccessToken()).isEqualTo("otherToken");
+        verify(basicTokenProvider, times(1)).authenticate(otherHost);
+    }
+
+    @Test
+    public void shouldShareATokenBetweenTwoClientsOfTheSameTenant() throws Exception {
+        ClientConnectionData sameTenant = new ClientConnectionData(clientConnectionData.getWsClient(), IDENTITY_URL, CLIENT_ID, CLIENT_SECRET);
+
+        testedInstance.authenticate(clientConnectionData);
+        testedInstance.authenticate(sameTenant);
+
+        verify(basicTokenProvider, times(1)).authenticate(clientConnectionData);
+        Mockito.verify(basicTokenProvider, Mockito.never()).authenticate(sameTenant);
+    }
+
+    @Test
+    public void shouldKeepTheClientSecretOutOfTheCacheKey() {
+        assertThat(clientConnectionData.getCacheKey()).doesNotContain(CLIENT_SECRET).doesNotContain(CLIENT_ID).hasSize(64);
+    }
 }

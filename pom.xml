@@ -6,16 +6,26 @@
 
     <groupId>com.smartling.marketo</groupId>
     <artifactId>marketo-sdk</artifactId>
-    <version>3.6.0</version>
+    <version>3.7.0</version>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <jersey.version>3.1.10</jersey.version>
         <jackson.version>2.17.3</jackson.version>
+        <outbound.http.guard.version>4.2.0</outbound.http.guard.version>
 
         <integration.tests.location>com/smartling/it/**/*.java</integration.tests.location>
     </properties>
+
+    <repositories>
+        <repository>
+            <id>smartling-artifactory</id>
+            <url>https://artifactory.smartling.net/artifactory/repo</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+    </repositories>
 
     <build>
         <plugins>
@@ -183,6 +193,17 @@
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
             <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.glassfish.jersey.connectors</groupId>
+            <artifactId>jersey-apache-connector</artifactId>
+            <version>${jersey.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.smartling.connectors</groupId>
+            <artifactId>outbound-http-guard</artifactId>
+            <version>${outbound.http.guard.version}</version>
         </dependency>
 
         <dependency>

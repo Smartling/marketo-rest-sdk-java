@@ -339,7 +339,17 @@ public class EmailIntegrationTest extends BaseIntegrationTest
         newItem.setContentType("Snippet");
         newItem.setValue("2");
 
-        marketoEmailClient.updateEmailSnippetContentItem(TEST_EMAIL_V2_WITH_SNIPPET_ID, newItem);
+        // Work on a fresh copy so the result does not depend on the shared email's current state
+        String cloneName = "integration-test-snippet-" + UUID.randomUUID();
+        Email clone = marketoEmailClient.cloneEmail(TEST_EMAIL_V2_WITH_SNIPPET_ID, cloneName, TEST_FOLDER_ID);
+        try
+        {
+            marketoEmailClient.updateEmailSnippetContentItem(clone.getId(), newItem);
+        }
+        finally
+        {
+            marketoEmailClient.delete(clone.getId());
+        }
 
         // Can not verify - no way to fetch not approved content
     }

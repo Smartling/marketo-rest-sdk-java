@@ -43,7 +43,7 @@ public class CacheableTokenProvider implements TokenProvider {
         try {
             token = getFromCacheOrLoad(clientConnectionData);
             if (!token.isValid()) {
-                tokenCache.invalidate(clientConnectionData.getClientId());
+                tokenCache.invalidate(clientConnectionData.getCacheKey());
                 token = getFromCacheOrLoad(clientConnectionData);
             }
         } finally {
@@ -54,7 +54,7 @@ public class CacheableTokenProvider implements TokenProvider {
 
     private Token getFromCacheOrLoad(final ClientConnectionData clientConnectionData) throws MarketoApiException {
         try {
-            return tokenCache.get(clientConnectionData.getClientId(), () -> tokenProvider.authenticate(clientConnectionData));
+            return tokenCache.get(clientConnectionData.getCacheKey(), () -> tokenProvider.authenticate(clientConnectionData));
         } catch (ExecutionException | UncheckedExecutionException e) {
             propagateIfPossible(e.getCause(), MarketoApiException.class);
             throw propagate(e.getCause());
